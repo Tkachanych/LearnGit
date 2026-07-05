@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Git для банковских аналитиков — обучающая презентация</title>
+<style>
+  /* ===== RESET & BASE ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background: #1a1a2e; color: #e0e0e0; }
+
+  /* ===== SLIDE CONTAINER ===== */
+  .slides-container { position: relative; width: 100%; height: 100vh; overflow: hidden; }
+  .slide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 60px 80px; opacity: 0; transform: scale(0.95); transition: opacity 0.5s ease, transform 0.5s ease; pointer-events: none; overflow-y: auto; }
+  .slide.active { opacity: 1; transform: scale(1); pointer-events: auto; position: relative; }
+
+  /* ===== SLIDE BACKGROUNDS ===== */
+  .slide { background: linear-gradient(135deg, #16213e 0%, #0f3460 50%, #1a1a2e 100%); }
+  .slide:nth-child(1) { background: linear-gradient(135deg, #0f3460 0%, #16213e 50%, #1a1a2e 100%); }
+  .slide:nth-child(10) { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); }
+
+  /* ===== TYPOGRAPHY ===== */
+  h1 { font-size: 3.2em; font-weight: 700; color: #e94560; margin-bottom: 20px; text-align: center; }
+  h2 { font-size: 2.4em; font-weight: 600; color: #e94560; margin-bottom: 30px; text-align: center; }
+  h3 { font-size: 1.6em; font-weight: 500; color: #f5f5f5; margin-bottom: 15px; }
+  p, li { font-size: 1.15em; line-height: 1.7; color: #c0c0c0; }
+  .subtitle { font-size: 1.4em; color: #a0a0a0; margin-bottom: 30px; text-align: center; }
+  .highlight { color: #e94560; font-weight: 600; }
+  .accent { color: #f5a623; }
+
+  /* ===== CODE BLOCKS ===== */
+  .code-block { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 20px 25px; margin: 15px 0; width: 100%; max-width: 800px; overflow-x: auto; font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace; font-size: 0.95em; line-height: 1.6; color: #c9d1d9; }
+  .code-block .cmd { color: #ff7b72; }
+  .code-block .str { color: #a5d6ff; }
+  .code-block .cmt { color: #8b949e; font-style: italic; }
+  .code-block .kw { color: #ffa657; }
+  .code-block .out { color: #7ee787; }
+
+  /* ===== CONTENT LAYOUT ===== */
+  .content { max-width: 900px; width: 100%; text-align: left; }
+  .content-center { text-align: center; }
+  ul, ol { padding-left: 30px; margin: 15px 0; }
+  li { margin-bottom: 8px; }
+
+  /* ===== GIT LOGO ===== */
+  .git-logo { font-size: 6em; margin-bottom: 20px; }
+  .git-logo svg { width: 120px; height: 120px; }
+
+  /* ===== NAVIGATION ===== */
+  .nav-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: rgba(13, 17, 23, 0.95); border-top: 1px solid #30363d; display: flex; justify-content: center; align-items: center; padding: 15px 20px; z-index: 100; gap: 20px; }
+  .nav-btn { background: #21262d; border: 1px solid #30363d; color: #c9d1d9; padding: 10px 24px; border-radius: 6px; cursor: pointer; font-size: 1em; transition: all 0.2s; }
+  .nav-btn:hover { background: #30363d; border-color: #e94560; color: #fff; }
+  .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .nav-dots { display: flex; gap: 8px; }
+  .nav-dot { width: 12px; height: 12px; border-radius: 50%; background: #30363d; border: none; cursor: pointer; transition: all 0.3s; }
+  .nav-dot.active { background: #e94560; transform: scale(1.2); }
+  .slide-counter { color: #8b949e; font-size: 0.9em; min-width: 60px; text-align: center; }
+
+  /* ===== STEP CARD ===== */
+  .step-card { background: rgba(13, 17, 23, 0.7); border: 1px solid #30363d; border-radius: 8px; padding: 20px; margin: 12px 0; width: 100%; max-width: 800px; }
+  .step-card .step-num { display: inline-block; background: #e94560; color: #fff; border-radius: 50%; width: 28px; height: 28px; text-align: center; line-height: 28px; font-weight: 700; font-size: 0.9em; margin-right: 10px; }
+
+  /* ===== TABLE ===== */
+  .data-table { width: 100%; max-width: 800px; border-collapse: collapse; margin: 15px 0; font-size: 0.85em; }
+  .data-table th { background: #0f3460; color: #f5a623; padding: 10px 12px; text-align: left; border: 1px solid #30363d; }
+  .data-table td { padding: 8px 12px; border: 1px solid #30363d; color: #c0c0c0; }
+  .data-table tr:nth-child(even) { background: rgba(15, 52, 96, 0.3); }
+  .data-table tr:hover { background: rgba(233, 69, 96, 0.1); }
+
+  /* ===== TIP BOX ===== */
+  .tip-box { background: rgba(245, 166, 35, 0.1); border-left: 4px solid #f5a623; border-radius: 0 8px 8px 0; padding: 15px 20px; margin: 15px 0; width: 100%; max-width: 800px; }
+  .tip-box strong { color: #f5a623; }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 768px) {
+    .slide { padding: 30px 20px; }
+    h1 { font-size: 2em; }
+    h2 { font-size: 1.6em; }
+    p, li { font-size: 1em; }
+    .code-block { font-size: 0.8em; padding: 12px 15px; }
+    .nav-bar { flex-wrap: wrap; gap: 10px; padding: 10px; }
+    .data-table { font-size: 0.7em; }
+  }
+
+  /* ===== SCROLLBAR ===== */
+  .slide::-webkit-scrollbar { width: 6px; }
+  .slide::-webkit-scrollbar-track { background: transparent; }
+  .slide::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+
+  /* ===== KEYBOARD SHORTCUT ===== */
+  .kbd { display: inline-block; background: #21262d; border: 1px solid #30363d; border-radius: 4px; padding: 2px 8px; font-size: 0.85em; font-family: monospace; color: #c9d1d9; }
+</style>
+</head>
+<body>
+
+<div class="slides-container">
+
+  <!-- ==================== SLIDE 1: TITLE ==================== -->
+  <div class="slide active" data-index="0">
+    <div class="content content-center">
+      <div class="git-logo">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <path d="M92.71 44.408L52.591 4.291c-2.31-2.311-6.057-2.311-8.369 0l-8.33 8.332L46.459 23.19c2.456-0.832 5.272-0.273 7.229 1.685 1.969 1.97 2.521 4.81 1.67 7.275l10.186 10.185c2.465-0.85 5.307-0.3 7.275 1.671 2.75 2.75 2.75 7.206 0 9.958-2.752 2.751-7.208 2.751-9.959 0-2.068-2.07-2.58-5.11-1.531-7.658l-9.5-9.499v24.997c0.67 0.332 1.303 0.774 1.861 1.332 2.75 2.75 2.75 7.206 0 9.959-2.75 2.749-7.206 2.749-9.957 0-2.75-2.754-2.75-7.21 0-9.959 0.68-0.679 1.467-1.193 2.307-1.537v-25.23c-0.84-0.344-1.625-0.858-2.307-1.537-2.083-2.082-2.584-5.14-1.516-7.698L31.798 16.715 4.288 44.222c-2.311 2.313-2.311 6.06 0 8.371l40.121 40.118c2.31 2.311 6.056 2.311 8.369 0l40.12-40.118c2.311-2.312 2.311-6.058 0-8.371z" fill="#e94560"/>
+        </svg>
+      </div>
+      <h1>Git для банковских аналитиков</h1>
+      <p class="subtitle">Введение в систему контроля версий</p>
+      <p style="color:#8b949e; margin-top:30px;">Нажмите <span class="kbd">→</span> или кнопку «Далее» для начала</p>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 2: WHAT IS GIT ==================== -->
+  <div class="slide" data-index="1">
+    <div class="content">
+      <h2>Что такое Git?</h2>
+      <p><span class="highlight">Git</span> — это система контроля версий, которая отслеживает изменения в файлах и позволяет нескольким людям работать над проектом одновременно.</p>
+      <div class="step-card">
+        <p><strong style="color:#f5a623;">🔍 Зачем Git банковскому аналитику?</strong></p>
+        <ul>
+          <li>Отслеживать изменения в скриптах анализа данных (SQL, Python)</li>
+          <li>Версионировать отчёты и датасеты</li>
+          <li>Работать в команде над общими аналитическими моделями</li>
+          <li>Откатываться к предыдущей версии, если что-то пошло не так</li>
+          <li>Вести историю изменений: кто, когда и что изменил</li>
+        </ul>
+      </div>
+      <div class="tip-box">
+        <strong>💡 Ключевые понятия:</strong>
+        <span style="color:#e0e0e0;"> Репозиторий — хранилище проекта. Коммит — снимок состояния файлов. Ветка — отдельная линия разработки.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 3: SETUP ==================== -->
+  <div class="slide" data-index="2">
+    <div class="content">
+      <h2>Установка и настройка Git</h2>
+      <p>После установки Git нужно представиться системе — это важно, чтобы ваши коммиты были подписаны вашим именем.</p>
+      <div class="code-block">
+        <span class="cmt"># Укажите ваше имя (латиницей или кириллицей)</span><br>
+        <span class="cmd">git config --global user.name</span> <span class="str">"Иван Петров"</span><br><br>
+        <span class="cmt"># Укажите вашу рабочую почту</span><br>
+        <span class="cmd">git config --global user.email</span> <span class="str">"ivan.petrov@bank.ru"</span><br><br>
+        <span class="cmt"># Включите преобразование окончаний строк (для Windows)</span><br>
+        <span class="cmd">git config --global core.autocrlf</span> <span class="str">true</span><br><br>
+        <span class="cmt"># Посмотреть все настройки</span><br>
+        <span class="cmd">git config --list</span>
+      </div>
+      <div class="tip-box">
+        <strong>⚙️ Важно:</strong> Настройки <code>user.name</code> и <code>user.email</code> нужно выполнить <strong>один раз</strong> после установки Git.
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 4: INIT / ADD / COMMIT ==================== -->
+  <div class="slide" data-index="3">
+    <div class="content">
+      <h2>Первые шаги: init, add, commit</h2>
+      <p>Создадим репозиторий и сделаем первый коммит с нашим датасетом.</p>
+      <div class="code-block">
+        <span class="cmt"># 1. Создаём папку для проекта и переходим в неё</span><br>
+        <span class="cmd">mkdir</span> bank-analysis<br>
+        <span class="cmd">cd</span> bank-analysis<br><br>
+        <span class="cmt"># 2. Инициализируем Git-репозиторий</span><br>
+        <span class="cmd">git init</span><br><br>
+        <span class="cmt"># 3. Добавляем файл датасета в отслеживаемые</span><br>
+        <span class="cmd">git add</span> bank_transactions.csv<br><br>
+        <span class="cmt"># 4. Делаем первый коммит</span><br>
+        <span class="cmd">git commit -m</span> <span class="str">"Initial commit: add bank transactions dataset"</span>
+      </div>
+      <div class="step-card">
+        <p><span class="step-num">1</span> <code>git init</code> — создаёт скрытую папку <code>.git</code>, в которой будет храниться вся история</p>
+        <p><span class="step-num">2</span> <code>git add</code> — помещает файл в «индекс» (подготовка к коммиту)</p>
+        <p><span class="step-num">3</span> <code>git commit</code> — фиксирует снимок файлов с описанием изменений</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 5: LOG / STATUS ==================== -->
+  <div class="slide" data-index="4">
+    <div class="content">
+      <h2>Просмотр истории и статуса</h2>
+      <p>После нескольких коммитов полезно смотреть историю изменений и текущее состояние репозитория.</p>
+      <div class="code-block">
+        <span class="cmt"># Показать историю коммитов</span><br>
+        <span class="cmd">git log</span><br><br>
+        <span class="cmt"># Компактный вид истории (одна строка на коммит)</span><br>
+        <span class="cmd">git log --oneline</span><br><br>
+        <span class="cmt"># Показать текущее состояние репозитория</span><br>
+        <span class="cmd">git status</span>
+      </div>
+      <div class="step-card">
+        <p><strong style="color:#f5a623;">📋 Пример вывода <code>git log --oneline</code>:</strong></p>
+        <div class="code-block" style="margin:10px 0 0 0; max-width:100%;">
+          <span class="out">a1b2c3d</span> Initial commit: add bank transactions dataset
+        </div>
+      </div>
+      <div class="tip-box">
+        <strong>💡 Совет:</strong> Делайте коммиты часто и с понятными сообщениями. Это поможет быстро находить нужные изменения в истории.
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 6: BRANCHING ==================== -->
+  <div class="slide" data-index="5">
+    <div class="content">
+      <h2>Ветвление (Branching)</h2>
+      <p>Ветки позволяют работать над разными задачами изолированно, не мешая основной версии.</p>
+      <div class="code-block">
+        <span class="cmt"># Посмотреть список веток</span><br>
+        <span class="cmd">git branch</span><br><br>
+        <span class="cmt"># Создать новую ветку и сразу переключиться на неё</span><br>
+        <span class="cmd">git checkout -b</span> feature/amount-analysis<br><br>
+        <span class="cmt"># Переключиться на другую ветку</span><br>
+        <span class="cmd">git checkout</span> main<br><br>
+        <span class="cmt"># Посмотреть все ветки и историю в виде графа</span><br>
+        <span class="cmd">git log --oneline --all --graph</span>
+      </div>
+      <div class="step-card">
+        <p><strong style="color:#f5a623;">🌿 Сценарий для аналитика:</strong></p>
+        <ol>
+          <li>Создайте ветку <code>feature/amount-analysis</code></li>
+          <li>Добавьте в датасет новую колонку <code>amount_category</code></li>
+          <li>Закоммитьте изменения в этой ветке</li>
+          <li>Переключитесь обратно на <code>main</code> — датасет вернётся к исходному состоянию</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 7: REMOTE ==================== -->
+  <div class="slide" data-index="6">
+    <div class="content">
+      <h2>Работа с удалённым репозиторием</h2>
+      <p>Удалённый репозиторий (например, на GitHub или корпоративном GitLab) — это центральное хранилище для командной работы.</p>
+      <div class="code-block">
+        <span class="cmt"># Привязать удалённый репозиторий</span><br>
+        <span class="cmd">git remote add origin</span> <span class="str">https://github.com/your-org/bank-analysis.git</span><br><br>
+        <span class="cmt"># Отправить изменения на сервер</span><br>
+        <span class="cmd">git push origin main</span><br><br>
+        <span class="cmt"># Скачать изменения с сервера</span><br>
+        <span class="cmd">git pull origin main</span><br><br>
+        <span class="cmt"># Скачать информацию о ветках с сервера (без слияния)</span><br>
+        <span class="cmd">git fetch origin</span>
+      </div>
+      <div class="tip-box">
+        <strong>🔐 Для банков:</strong> В корпоративной среде доступ к удалённому репозиторию обычно осуществляется через SSH-ключи или корпоративный логин. Администратор Git выдаст вам доступ.
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 8: PRACTICE SCENARIO ==================== -->
+  <div class="slide" data-index="7">
+    <div class="content">
+      <h2>Пошаговый сценарий практики</h2>
+      <p>Выполните эти шаги в терминале, чтобы закрепить навыки работы с Git.</p>
+
+      <div class="step-card">
+        <p><span class="step-num">1</span> <strong>Настройка Git</strong></p>
+        <div class="code-block" style="margin:8px 0 0 0; max-width:100%;">
+          <span class="cmd">git config --global user.name</span> <span class="str">"Ваше Имя"</span><br>
+          <span class="cmd">git config --global user.email</span> <span class="str">"ваша@почта.ru"</span>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <p><span class="step-num">2</span> <strong>Создание репозитория и первый коммит</strong></p>
+        <div class="code-block" style="margin:8px 0 0 0; max-width:100%;">
+          <span class="cmd">mkdir</span> bank-analysis && <span class="cmd">cd</span> bank-analysis<br>
+          <span class="cmd">git init</span><br>
+          <span class="cmt"># Скопируйте bank_transactions.csv в эту папку</span><br>
+          <span class="cmd">git add</span> bank_transactions.csv<br>
+          <span class="cmd">git commit -m</span> <span class="str">"Initial commit: add bank transactions dataset"</span>
+        </div>
+      </div>
+
+      <div class="step-card">
+        <p><span class="step-num">3</span> <strong>Работа с ветками</strong></p>
+        <div class="code-block" style="margin:8px 0 0 0; max-width:100%;">
+          <span class="cmd">git checkout -b</span> feature/amount-analysis<br>
+          <span class="cmt"># Откройте CSV и добавьте колонку amount_category</span><br>
+          <span class="cmd">git add</span> bank_transactions.csv<br>
+          <span class="cmd">git commit -m</span> <span class="str">"Add amount_category column for transaction analysis"</span><br>
+          <span class="cmd">git checkout</span> main<br>
+          <span class="cmd">git log --oneline --all --graph</span>
+        </div>
+      </div>
+
+      <div class="tip-box">
+        <strong>🎯 Цель:</strong> После выполнения сценария вы должны увидеть граф с двумя ветками и двумя коммитами. Это значит, что вы успешно освоили базовые операции Git!
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 9: TIPS ==================== -->
+  <div class="slide" data-index="8">
+    <div class="content">
+      <h2>Полезные советы</h2>
+      <div class="step-card">
+        <p><strong style="color:#f5a623;">✅ Часто делайте коммиты</strong></p>
+        <p>Каждый коммит — это точка восстановления. Чем чаще вы коммитите, тем меньше работы можно потерять.</p>
+      </div>
+      <div class="step-card">
+        <p><strong style="color:#f5a623;">📝 Пишите понятные сообщения</strong></p>
+        <p>Плохо: <code>fix</code>. Хорошо: <code>Add amount_category column for transaction segmentation</code>.</p>
+      </div>
+      <div class="step-card">
+        <p><strong style="color:#f5a623;">📁 Не коммитьте большие файлы</strong></p>
+        <p>Git не предназначен для хранения гигабайтных датасетов. Используйте <code>.gitignore</code> для исключения временных и больших файлов.</p>
+      </div>
+      <div class="step-card">
+        <p><strong style="color:#f5a623;">🔖 Используйте .gitignore</strong></p>
+        <p>Создайте файл <code>.gitignore</code> и добавьте в него:</p>
+        <div class="code-block" style="margin:8px 0 0 0; max-width:100%;">
+          <span class="cmt"># Временные файлы</span><br>
+          *.tmp<br>
+          *.log<br>
+          <span class="cmt"># Большие данные</span><br>
+          data/raw/*.csv<br>
+          <span class="cmt"># Системные файлы</span><br>
+          .DS_Store<br>
+          Thumbs.db
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 10: RESOURCES ==================== -->
+  <div class="slide" data-index="9">
+    <div class="content content-center">
+      <h2>Вопросы и ресурсы</h2>
+      <p style="font-size:1.3em; margin-bottom:30px;">🎓 Поздравляем! Вы освоили основы Git!</p>
+      <div class="step-card" style="text-align:left;">
+        <p><strong style="color:#f5a623;">📚 Полезные ресурсы:</strong></p>
+        <ul>
+          <li><a href="https://git-scm.com/doc" target="_blank" style="color:#58a6ff;">Официальная документация Git</a></li>
+          <li><a href="https://learngitbranching.js.org/" target="_blank" style="color:#58a6ff;">Learn Git Branching — интерактивный тренажёр</a></li>
+          <li><a href="https://education.github.com/git-cheat-sheet-education.pdf" target="_blank" style="color:#58a6ff;">Git Cheat Sheet (шпаргалка)</a></li>
+        </ul>
+      </div>
+      <div class="step-card" style="text-align:left;">
+        <p><strong style="color:#f5a623;">📋 Шпаргалка основных команд:</strong></p>
+        <div class="code-block" style="margin:8px 0 0 0; max-width:100%; font-size:0.85em;">
+          <span class="cmd">git init</span>          <span class="cmt"># Создать репозиторий</span><br>
+          <span class="cmd">git add</span> .          <span class="cmt"># Добавить все файлы</span><br>
+          <span class="cmd">git commit -m</span> <span class="str">"msg"</span>  <span class="cmt"># Сделать коммит</span><br>
+          <span class="cmd">git log --oneline</span>   <span class="cmt"># История коммитов</span><br>
+          <span class="cmd">git status</span>          <span class="cmt"># Текущее состояние</span><br>
+          <span class="cmd">git checkout -b</span> name <span class="cmt"># Создать ветку</span><br>
+          <span class="cmd">git push origin</span> main <span class="cmt"># Отправить на сервер</span><br>
+          <span class="cmd">git pull origin</span> main <span class="cmt"># Забрать с сервера</span>
+        </div>
+      </div>
+      <p style="color:#8b949e; margin-top:30px;">Спасибо за внимание! 🙌</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== NAVIGATION BAR ===== -->
+<div class="nav-bar">
+  <button class="nav-btn" id="prevBtn" onclick="changeSlide(-1)">◀ Назад</button>
+  <div class="nav-dots" id="navDots"></div>
+  <span class="slide-counter" id="slideCounter">1 / 10</span>
+  <button class="nav-btn" id="nextBtn" onclick="changeSlide(1)">Далее ▶</button>
+</div>
+
+<script>
+  let currentSlide = 0;
+  const slides = document.querySelectorAll('.slide');
+  const totalSlides = slides.length;
+
+  // Create dots
+  const dotsContainer = document.getElementById('navDots');
+  for (let i = 0; i < totalSlides; i++) {
+    const dot = document.createElement('button');
+    dot.className = 'nav-dot' + (i === 0 ? ' active' : '');
+    dot.setAttribute('aria-label', 'Перейти к слайду ' + (i + 1));
+    dot.onclick = function() { goToSlide(i); };
+    dotsContainer.appendChild(dot);
+  }
+
+  function updateSlide() {
+    slides.forEach((slide, index) => {
+      slide.classList.toggle('active', index === currentSlide);
+    });
+    document.querySelectorAll('.nav-dot').forEach((dot, index) => {
+      dot.classList.toggle('active', index === currentSlide);
+    });
+    document.getElementById('slideCounter').textContent = (currentSlide + 1) + ' / ' + totalSlides;
+    document.getElementById('prevBtn').disabled = currentSlide === 0;
+    document.getElementById('nextBtn').disabled = currentSlide === totalSlides - 1;
+  }
+
+  function changeSlide(direction) {
+    const newIndex = currentSlide + direction;
+    if (newIndex >= 0 && newIndex < totalSlides) {
+      currentSlide = newIndex;
+      updateSlide();
+    }
+  }
+
+  function goToSlide(index) {
+    if (index >= 0 && index < totalSlides) {
+      currentSlide = index;
+      updateSlide();
+    }
+  }
+
+  // Keyboard navigation
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+      e.preventDefault();
+      changeSlide(1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      changeSlide(-1);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      goToSlide(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      goToSlide(totalSlides - 1);
+    }
+  });
+
+  // Touch swipe support
+  let touchStartX = 0;
+  let touchEndX = 0;
+  document.addEventListener('touchstart', function(e) {
+    touchStartX = e.changedTouches[0].screenX;
+  });
+  document.addEventListener('touchend', function(e) {
+    touchEndX = e.changedTouches[0].screenX;
+    const diff = touchStartX - touchEndX;
+    if (Math.abs(diff) > 50) {
+      if (diff > 0) changeSlide(1);
+      else changeSlide(-1);
+    }
+  });
+
+  updateSlide();
+</script>
+
+</body>
+</html>
